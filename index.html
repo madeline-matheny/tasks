@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sidebar To-Do</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f0e8;
+    --bg-card: rgba(255,255,255,0.55);
+    --bg-hover: rgba(0,0,0,0.04);
+    --border: rgba(0,0,0,0.10);
+    --border-strong: rgba(0,0,0,0.18);
+    --text: #1a1612;
+    --text-muted: rgba(26,22,18,0.65);
+    --text-faint: rgba(26,22,18,0.45);
+    --accent: #5c4a32;
+    --accent-light: rgba(92,74,50,0.12);
+    --done-bg: rgba(0,0,0,0.03);
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --radius: 10px;
+    --font-body: 'Lora', Georgia, serif;
+    --font-mono: 'DM Mono', 'Courier New', monospace;
+    --font-size: 14px;
+    --font-family: var(--font-body);
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-family);
+    font-size: var(--font-size);
+    transition: background 0.3s, color 0.2s;
+    overflow: hidden;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    max-width: 360px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  #header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 0;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  #app-title {
+    font-family: 'Lora', Georgia, serif;
+    font-weight: 600;
+    font-size: 1.15em;
+    letter-spacing: -0.02em;
+    outline: none;
+    border-bottom: 2px solid transparent;
+    padding-bottom: 1px;
+    cursor: text;
+    transition: border-color 0.15s;
+    color: var(--text);
+    min-width: 10px;
+  }
+  #app-title:focus { border-color: var(--accent); }
+
+  /* Tabs */
+  #tabs {
+    display: flex;
+    gap: 2px;
+    padding: 10px 16px 0;
+    flex-shrink: 0;
+  }
+  .tab {
+    flex: 1;
+    text-align: center;
+    padding: 7px 4px;
+    border: none;
+    background: none;
+    font-family: inherit;
+    font-size: 0.95em;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text);
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+    opacity: 0.6;
+  }
+  .tab:hover { opacity: 1; }
+  .tab.active { color: var(--accent); border-color: var(--accent); opacity: 1; }
+  .tab .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 20px;
+    font-size: 0.7em;
+    font-weight: 600;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 8px 16px 0;
+    flex-shrink: 0;
+  }
+
+  /* Tab Panels */
+  .tab-panel { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+  .tab-panel.active { display: flex; }
+
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 16px 16px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+  .scroll-area::-webkit-scrollbar { width: 4px; }
+  .scroll-area::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+
+  /* Format Toolbar */
+  #fmt-bar {
+    display: none;
+    align-items: center;
+    gap: 2px;
+    padding: 5px 14px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  #fmt-bar.visible { display: flex; }
+  .fmt-btn {
+    width: 26px; height: 26px;
+    border: none;
+    background: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.82em;
+    font-weight: 700;
+    color: var(--text-muted);
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.1s, color 0.1s;
+  }
+  .fmt-btn:hover { background: var(--bg-hover); color: var(--text); }
+  .fmt-sep { width: 1px; height: 18px; background: var(--border); margin: 0 3px; }
+  .hl-swatch {
+    width: 18px; height: 18px;
+    border-radius: 4px;
+    border: 1.5px solid rgba(0,0,0,0.15);
+    cursor: pointer;
+    transition: transform 0.1s;
+    flex-shrink: 0;
+  }
+  .hl-swatch:hover { transform: scale(1.2); }
+  .hl-clear {
+    font-size: 0.65em;
+    font-weight: 700;
+    width: auto;
+    padding: 0 5px;
+    color: var(--text-muted);
+  }
+
+  /* Sections */
+  .section { margin-bottom: 10px; }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 6px;
+    border-radius: 7px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .section-header:hover { background: var(--bg-hover); }
+  .section-chevron {
+    font-size: 0.65em;
+    color: var(--text-muted);
+    transition: transform 0.18s;
+    flex-shrink: 0;
+    width: 10px;
+    text-align: center;
+  }
+  .section.collapsed .section-chevron { transform: rotate(-90deg); }
+  .section-title {
+    font-weight: 600;
+    font-size: 1.0em;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text);
+    outline: none;
+    min-width: 10px;
+    flex: 1;
+  }
+  .section-title:focus { color: var(--text); }
+  .section-del {
+    width: 18px; height: 18px;
+    border: none; background: none;
+    color: var(--text-faint);
+    font-size: 0.8em;
+    cursor: pointer;
+    border-radius: 4px;
+    display: none;
+    align-items: center; justify-content: center;
+    transition: color 0.1s, background 0.1s;
+  }
+  .section-header:hover .section-del { display: flex; }
+  .section-del:hover { color: #c0392b; background: rgba(192,57,43,0.1); }
+
+  .section-body { padding: 2px 0 4px 16px; }
+  .section.collapsed .section-body { display: none; }
+
+  /* Tasks */
+  .task-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 3px 0;
+    position: relative;
+  }
+  .task-item:hover .task-del { opacity: 1; }
+
+  .task-check {
+    width: 20px; height: 20px;
+    border: 2.5px solid var(--text);
+    border-radius: 5px;
+    cursor: pointer;
+    flex-shrink: 0;
+    margin-top: 1px;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    position: relative;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .task-check:hover { border-color: var(--accent); background: var(--accent-light); }
+  .task-check:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .task-check:checked::after {
+    content: '';
+    position: absolute;
+    left: 4px; top: 1px;
+    width: 7px; height: 10px;
+    border: 2.5px solid #fff;
+    border-top: none; border-left: none;
+    transform: rotate(45deg);
+  }
+
+  .task-text {
+    flex: 1;
+    outline: none;
+    line-height: 1.5;
+    min-height: 1.5em;
+    word-break: break-word;
+    color: var(--text);
+    caret-color: var(--accent);
+  }
+  .task-text:empty::before {
+    content: attr(data-placeholder);
+    color: var(--text-faint);
+    pointer-events: none;
+  }
+
+  .task-del {
+    opacity: 0;
+    width: 18px; height: 18px;
+    border: none; background: none;
+    color: var(--text-faint);
+    font-size: 0.75em;
+    cursor: pointer;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+    transition: opacity 0.1s, color 0.1s;
+  }
+  .task-del:hover { color: #c0392b; opacity: 1; }
+
+  .add-task-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-faint);
+    font-size: 0.82em;
+    padding: 4px 6px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    border-radius: 6px;
+    font-family: inherit;
+    transition: color 0.1s, background 0.1s;
+    margin-top: 2px;
+    margin-left: 24px;
+  }
+  .add-task-btn:hover { color: var(--accent); background: var(--accent-light); }
+
+  .add-section-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-faint);
+    font-size: 0.82em;
+    padding: 6px 8px;
+    border: 1.5px dashed var(--border);
+    background: none;
+    cursor: pointer;
+    border-radius: 7px;
+    font-family: inherit;
+    width: 100%;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+    margin-top: 6px;
+  }
+  .add-section-btn:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-light); }
+
+  /* Done Tab */
+  .done-clear {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 8px;
+  }
+  .done-clear button {
+    font-size: 0.75em;
+    color: var(--text-faint);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 10px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: color 0.1s, border-color 0.1s;
+  }
+  .done-clear button:hover { color: #c0392b; border-color: #c0392b; }
+
+  .done-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--done-bg);
+    border-radius: 8px;
+    margin-bottom: 6px;
+    border: 1px solid var(--border);
+  }
+  .done-text {
+    text-decoration: line-through;
+    color: var(--text-muted);
+    font-size: 0.92em;
+    line-height: 1.4;
+  }
+  .done-meta {
+    font-size: 0.68em;
+    color: var(--text-faint);
+    margin-top: 2px;
+    font-family: var(--font-mono);
+  }
+  .done-actions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .done-btn {
+    width: 22px; height: 22px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.8em;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.1s, color 0.1s;
+    background: var(--bg-hover);
+    color: var(--text-muted);
+  }
+  .done-btn:hover { background: var(--accent-light); color: var(--accent); }
+  .done-btn.del:hover { background: rgba(192,57,43,0.1); color: #c0392b; }
+
+  .done-empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-faint);
+    font-size: 0.88em;
+    line-height: 1.7;
+  }
+
+  /* Settings */
+  .settings-group {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .settings-label {
+    font-size: 0.72em;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  .color-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .color-preset {
+    width: 26px; height: 26px;
+    border-radius: 6px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform 0.1s, border-color 0.15s;
+    outline: none;
+  }
+  .color-preset:hover { transform: scale(1.1); }
+  .color-preset.selected { border-color: var(--text) !important; }
+
+  .color-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #bg-picker {
+    width: 38px; height: 38px;
+    border: none; padding: 2px;
+    background: var(--bg-hover);
+    cursor: pointer;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  #bg-hex {
+    flex: 1;
+    background: var(--bg-hover);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  #bg-hex:focus { border-color: var(--accent); }
+
+  .font-select {
+    width: 100%;
+    background: var(--bg-hover);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-size: 0.9em;
+    color: var(--text);
+    outline: none;
+    cursor: pointer;
+    margin-bottom: 8px;
+    transition: border-color 0.15s;
+    appearance: none;
+    font-family: inherit;
+  }
+  .font-select:focus { border-color: var(--accent); }
+
+  .font-custom-input {
+    width: 100%;
+    background: var(--bg-hover);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-size: 0.9em;
+    color: var(--text);
+    outline: none;
+    margin-bottom: 8px;
+    font-family: inherit;
+    transition: border-color 0.15s;
+  }
+  .font-custom-input:focus { border-color: var(--accent); }
+  .font-custom-input::placeholder { color: var(--text-faint); }
+
+  .font-size-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .font-size-row input[type=range] {
+    flex: 1;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .font-size-val {
+    font-family: var(--font-mono);
+    font-size: 0.82em;
+    color: var(--text-muted);
+    min-width: 28px;
+    text-align: right;
+  }
+  .font-preview {
+    margin-top: 10px;
+    padding: 8px 12px;
+    background: var(--bg-hover);
+    border-radius: 7px;
+    font-size: 0.9em;
+    color: var(--text-muted);
+    border: 1px dashed var(--border);
+    font-style: italic;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="header">
+    <div id="app-title" contenteditable="true" spellcheck="false">My Tasks</div>
+  </div>
+
+  <div id="tabs">
+    <button class="tab active" data-tab="todo">To Do</button>
+    <button class="tab" data-tab="done">Done <span class="badge" id="done-badge" style="display:none"></span></button>
+    <button class="tab" data-tab="settings">Settings</button>
+  </div>
+  <div class="divider"></div>
+
+  <!-- Format Bar -->
+  <div id="fmt-bar">
+    <button class="fmt-btn" data-cmd="bold" title="Bold"><b>B</b></button>
+    <button class="fmt-btn" data-cmd="italic" title="Italic"><i>I</i></button>
+    <button class="fmt-btn" data-cmd="underline" title="Underline"><u>U</u></button>
+    <button class="fmt-btn" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+    <div class="fmt-sep"></div>
+    <div class="hl-swatch" data-color="#fff176" style="background:#fff176" title="Yellow"></div>
+    <div class="hl-swatch" data-color="#a5f3a5" style="background:#a5f3a5" title="Green"></div>
+    <div class="hl-swatch" data-color="#93c5fd" style="background:#93c5fd" title="Blue"></div>
+    <div class="hl-swatch" data-color="#f9a8d4" style="background:#f9a8d4" title="Pink"></div>
+    <div class="hl-swatch" data-color="#fdba74" style="background:#fdba74" title="Orange"></div>
+    <div class="hl-swatch" data-color="#d8b4fe" style="background:#d8b4fe" title="Purple"></div>
+    <div class="fmt-sep"></div>
+    <button class="fmt-btn hl-clear" data-cmd="removeFormat" title="Clear formatting">✕</button>
+  </div>
+
+  <!-- TODO Panel -->
+  <div class="tab-panel active" id="panel-todo">
+    <div class="scroll-area" id="sections-container">
+      <button class="add-section-btn" id="add-section-btn">
+        <span>＋</span> Add section
+      </button>
+    </div>
+  </div>
+
+  <!-- DONE Panel -->
+  <div class="tab-panel" id="panel-done">
+    <div class="scroll-area" id="done-container"></div>
+  </div>
+
+  <!-- SETTINGS Panel -->
+  <div class="tab-panel" id="panel-settings">
+    <div class="scroll-area">
+      <div class="settings-group">
+        <div class="settings-label">Background Color</div>
+        <div class="color-presets" id="color-presets"></div>
+        <div class="color-row">
+          <input type="color" id="bg-picker">
+          <input type="text" id="bg-hex" maxlength="7" placeholder="#f5f0e8">
+        </div>
+      </div>
+      <div class="settings-group">
+        <div class="settings-label">Font Family</div>
+        <select class="font-select" id="font-select"></select>
+        <input type="text" class="font-custom-input" id="font-custom" placeholder="Or type any installed font name...">
+        <div class="settings-label" style="margin-top:6px;margin-bottom:0">Font Size</div>
+        <div class="font-size-row">
+          <input type="range" id="font-size-range" min="10" max="22" step="1">
+          <span class="font-size-val" id="font-size-val">14px</span>
+        </div>
+        <div class="font-preview" id="font-preview">The quick brown fox jumps over the lazy dog.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+// State
+let state = {
+  title: 'My Tasks',
+  bg: '#f5f0e8',
+  fontFamily: "'Lora', Georgia, serif",
+  fontSize: 14,
+  sections: [],
+  done: []
+};
+
+const COLOR_PRESETS = [
+  '#f5f0e8','#fdf6e3','#e8f4f0','#eaf0f8','#f8eaf0',
+  '#ede7dd','#1a1a2e','#0f2027','#2d3436','#2c3e50',
+  '#ffffff','#f8f9fa'
+];
+
+const FONTS = [
+  ["Lora (Serif)", "'Lora', Georgia, serif"],
+  ["Georgia", "Georgia, serif"],
+  ["Palatino", "'Palatino Linotype', Palatino, serif"],
+  ["Times New Roman", "'Times New Roman', Times, serif"],
+  ["Garamond", "Garamond, serif"],
+  ["DM Mono", "'DM Mono', 'Courier New', monospace"],
+  ["Courier New", "'Courier New', Courier, monospace"],
+  ["Verdana", "Verdana, Geneva, sans-serif"],
+  ["Trebuchet MS", "'Trebuchet MS', sans-serif"],
+  ["Arial", "Arial, Helvetica, sans-serif"],
+  ["Tahoma", "Tahoma, Geneva, sans-serif"],
+  ["Segoe UI", "'Segoe UI', Tahoma, sans-serif"],
+  ["Helvetica Neue", "'Helvetica Neue', Helvetica, Arial, sans-serif"],
+  ["Comic Sans MS", "'Comic Sans MS', cursive"],
+  ["Impact", "Impact, Charcoal, sans-serif"],
+];
+
+let _uid = Date.now();
+function uid() { return (++_uid).toString(36); }
+
+function save() {
+  try {
+    state.sections.forEach(sec => {
+      sec.tasks.forEach(task => {
+        const el = document.querySelector('.task-text[data-id="' + task.id + '"]');
+        if (el) task.html = el.innerHTML;
+      });
+    });
+    localStorage.setItem('sidebar-todo-v2', JSON.stringify(state));
+  } catch(e) {}
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem('sidebar-todo-v2');
+    if (raw) { const p = JSON.parse(raw); state = Object.assign({}, state, p); }
+  } catch(e) {}
+  if (!state.sections || !state.sections.length) {
+    state.sections = [
+      { id: uid(), title: 'Today', collapsed: false, tasks: [{ id: uid(), html: '' }] },
+      { id: uid(), title: 'This Week', collapsed: false, tasks: [] },
+    ];
+  }
+}
+
+function luminance(hex) {
+  if (!hex || hex.length < 7) return 0.5;
+  const r = parseInt(hex.slice(1,3),16)/255;
+  const g = parseInt(hex.slice(3,5),16)/255;
+  const b = parseInt(hex.slice(5,7),16)/255;
+  const f = c => c <= 0.03928 ? c/12.92 : Math.pow((c+0.055)/1.055, 2.4);
+  return 0.2126*f(r) + 0.7152*f(g) + 0.0722*f(b);
+}
+
+function hexValid(h) { return /^#[0-9a-fA-F]{6}$/.test(h); }
+
+function applyTheme() {
+  const bg = state.bg;
+  const dark = luminance(bg) < 0.18;
+  const set = (k, v) => document.documentElement.style.setProperty(k, v);
+  set('--bg', bg);
+  document.body.style.background = bg;
+  if (dark) {
+    set('--bg-card','rgba(255,255,255,0.07)');
+    set('--bg-hover','rgba(255,255,255,0.07)');
+    set('--border','rgba(255,255,255,0.12)');
+    set('--border-strong','rgba(255,255,255,0.22)');
+    set('--text','#f0ece5');
+    set('--text-muted','rgba(240,236,229,0.75)');
+    set('--text-faint','rgba(240,236,229,0.5)');
+    set('--accent','#d4a96a');
+    set('--accent-light','rgba(212,169,106,0.15)');
+    set('--done-bg','rgba(255,255,255,0.05)');
+  } else {
+    set('--bg-card','rgba(255,255,255,0.55)');
+    set('--bg-hover','rgba(0,0,0,0.04)');
+    set('--border','rgba(0,0,0,0.10)');
+    set('--border-strong','rgba(0,0,0,0.18)');
+    set('--text','#1a1612');
+    set('--text-muted','rgba(26,22,18,0.65)');
+    set('--text-faint','rgba(26,22,18,0.45)');
+    set('--accent','#5c4a32');
+    set('--accent-light','rgba(92,74,50,0.12)');
+    set('--done-bg','rgba(0,0,0,0.03)');
+  }
+  set('--font-family', state.fontFamily);
+  set('--font-size', state.fontSize + 'px');
+  document.body.style.fontFamily = state.fontFamily;
+  document.body.style.fontSize = state.fontSize + 'px';
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function placeCaretAtEnd(el) {
+  const r = document.createRange(), s = window.getSelection();
+  r.selectNodeContents(el); r.collapse(false);
+  s.removeAllRanges(); s.addRange(r);
+}
+
+// Render sections
+function renderTodo() {
+  const container = document.getElementById('sections-container');
+  const addBtn = document.getElementById('add-section-btn');
+  container.querySelectorAll('.section').forEach(el => el.remove());
+
+  state.sections.forEach(sec => {
+    const div = document.createElement('div');
+    div.className = 'section' + (sec.collapsed ? ' collapsed' : '');
+    div.dataset.secId = sec.id;
+
+    const hdr = document.createElement('div');
+    hdr.className = 'section-header';
+    hdr.innerHTML =
+      '<span class="section-chevron">&#9662;</span>' +
+      '<div class="section-title" contenteditable="true" spellcheck="false">' + escHtml(sec.title) + '</div>' +
+      '<button class="section-del" title="Remove section">&#10005;</button>';
+
+    const body = document.createElement('div');
+    body.className = 'section-body';
+
+    div.appendChild(hdr);
+    div.appendChild(body);
+
+    sec.tasks.forEach(task => body.appendChild(makeTaskEl(task, sec.id)));
+
+    const addTaskBtn = document.createElement('button');
+    addTaskBtn.className = 'add-task-btn';
+    addTaskBtn.innerHTML = '<span>&#65291;</span> Add task';
+    addTaskBtn.addEventListener('click', () => addTask(sec.id, null));
+    body.appendChild(addTaskBtn);
+
+    hdr.addEventListener('click', e => {
+      if (e.target.closest('.section-title') || e.target.closest('.section-del')) return;
+      sec.collapsed = !sec.collapsed;
+      div.classList.toggle('collapsed', sec.collapsed);
+      save();
+    });
+
+    const titleEl = hdr.querySelector('.section-title');
+    titleEl.addEventListener('blur', () => { sec.title = titleEl.textContent.trim() || 'Section'; save(); });
+    titleEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); titleEl.blur(); } });
+
+    hdr.querySelector('.section-del').addEventListener('click', e => {
+      e.stopPropagation();
+      if (state.sections.length <= 1) return;
+      state.sections = state.sections.filter(s => s.id !== sec.id);
+      renderTodo(); save();
+    });
+
+    container.insertBefore(div, addBtn);
+  });
+}
+
+function makeTaskEl(task, secId) {
+  const wrap = document.createElement('div');
+  wrap.className = 'task-item';
+  wrap.dataset.taskId = task.id;
+
+  const chk = document.createElement('input');
+  chk.type = 'checkbox';
+  chk.className = 'task-check';
+  chk.addEventListener('change', () => completeTask(task.id, secId));
+
+  const txt = document.createElement('div');
+  txt.className = 'task-text';
+  txt.contentEditable = 'true';
+  txt.spellcheck = true;
+  txt.dataset.id = task.id;
+  txt.dataset.placeholder = 'New task...';
+  txt.innerHTML = task.html || '';
+
+  txt.addEventListener('focus', () => {
+    document.getElementById('fmt-bar').classList.add('visible');
+    activeTaskId = task.id;
+  });
+  txt.addEventListener('blur', () => {
+    setTimeout(() => {
+      if (!document.activeElement.closest('#fmt-bar')) {
+        document.getElementById('fmt-bar').classList.remove('visible');
+        activeTaskId = null;
+      }
+    }, 200);
+    task.html = txt.innerHTML; save();
+  });
+  txt.addEventListener('input', () => { task.html = txt.innerHTML; save(); });
+  txt.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addTask(secId, task.id);
+    }
+    if (e.key === 'Backspace') {
+      const isEmpty = txt.textContent.trim() === '' && !txt.querySelector('img');
+      if (isEmpty) {
+        const sec = state.sections.find(s => s.id === secId);
+        if (sec && sec.tasks.length > 1) {
+          e.preventDefault();
+          const idx = sec.tasks.findIndex(t => t.id === task.id);
+          sec.tasks.splice(idx, 1);
+          renderTodo();
+          const prev = sec.tasks[Math.max(0, idx - 1)];
+          if (prev) setTimeout(() => {
+            const el = document.querySelector('.task-text[data-id="' + prev.id + '"]');
+            if (el) { el.focus(); placeCaretAtEnd(el); }
+          }, 10);
+          save();
+        }
+      }
+    }
+  });
+
+  const del = document.createElement('button');
+  del.className = 'task-del';
+  del.title = 'Delete task';
+  del.textContent = '✕';
+  del.addEventListener('click', () => {
+    const sec = state.sections.find(s => s.id === secId);
+    if (sec) { sec.tasks = sec.tasks.filter(t => t.id !== task.id); renderTodo(); save(); }
+  });
+
+  wrap.appendChild(chk);
+  wrap.appendChild(txt);
+  wrap.appendChild(del);
+  return wrap;
+}
+
+function addTask(secId, afterId) {
+  const sec = state.sections.find(s => s.id === secId);
+  if (!sec) return;
+  const newTask = { id: uid(), html: '' };
+  if (afterId !== null) {
+    const idx = sec.tasks.findIndex(t => t.id === afterId);
+    sec.tasks.splice(idx + 1, 0, newTask);
+  } else {
+    sec.tasks.push(newTask);
+  }
+  renderTodo();
+  setTimeout(() => {
+    const el = document.querySelector('.task-text[data-id="' + newTask.id + '"]');
+    if (el) el.focus();
+  }, 10);
+  save();
+}
+
+function completeTask(taskId, secId) {
+  const sec = state.sections.find(s => s.id === secId);
+  if (!sec) return;
+  const idx = sec.tasks.findIndex(t => t.id === taskId);
+  if (idx < 0) return;
+  const task = sec.tasks[idx];
+  const el = document.querySelector('.task-text[data-id="' + taskId + '"]');
+  if (el) task.html = el.innerHTML;
+  const now = new Date();
+  state.done.unshift({
+    id: uid(),
+    html: task.html || '(empty task)',
+    completedDate: now.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }),
+    completedTime: now.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' }),
+    fromSection: sec.title
+  });
+  sec.tasks.splice(idx, 1);
+  renderTodo(); renderDone(); save();
+}
+
+// Done
+function renderDone() {
+  const container = document.getElementById('done-container');
+  const badge = document.getElementById('done-badge');
+  const count = state.done.length;
+  badge.style.display = count > 0 ? 'inline-flex' : 'none';
+  badge.textContent = count > 99 ? '99+' : count;
+  container.innerHTML = '';
+  if (!count) {
+    container.innerHTML = '<div class="done-empty">Nothing completed yet.<br>Check off tasks to see them here.</div>';
+    return;
+  }
+  const clearRow = document.createElement('div');
+  clearRow.className = 'done-clear';
+  const clearBtn = document.createElement('button');
+  clearBtn.textContent = 'Clear all';
+  clearBtn.addEventListener('click', () => {
+    if (confirm('Remove all completed tasks?')) { state.done = []; renderDone(); save(); }
+  });
+  clearRow.appendChild(clearBtn);
+  container.appendChild(clearRow);
+
+  state.done.forEach(d => {
+    const item = document.createElement('div');
+    item.className = 'done-item';
+    const info = document.createElement('div');
+    info.style.flex = '1';
+    info.innerHTML =
+      '<div class="done-text">' + d.html + '</div>' +
+      '<div class="done-meta">&#10003; ' + escHtml(d.completedDate) + ' ' + escHtml(d.completedTime) + ' &middot; ' + escHtml(d.fromSection) + '</div>';
+    const actions = document.createElement('div');
+    actions.className = 'done-actions';
+    const restore = document.createElement('button');
+    restore.className = 'done-btn';
+    restore.title = 'Restore task';
+    restore.innerHTML = '&#8617;';
+    restore.addEventListener('click', () => restoreTask(d.id));
+    const remove = document.createElement('button');
+    remove.className = 'done-btn del';
+    remove.title = 'Delete permanently';
+    remove.textContent = '✕';
+    remove.addEventListener('click', () => { state.done = state.done.filter(x => x.id !== d.id); renderDone(); save(); });
+    actions.appendChild(restore);
+    actions.appendChild(remove);
+    item.appendChild(info);
+    item.appendChild(actions);
+    container.appendChild(item);
+  });
+}
+
+function restoreTask(doneId) {
+  const d = state.done.find(x => x.id === doneId);
+  if (!d) return;
+  let sec = state.sections.find(s => s.title === d.fromSection) || state.sections[0];
+  if (!sec) return;
+  sec.tasks.push({ id: uid(), html: d.html });
+  state.done = state.done.filter(x => x.id !== doneId);
+  renderTodo(); renderDone(); save();
+}
+
+// Settings
+function initSettings() {
+  const presetsEl = document.getElementById('color-presets');
+  COLOR_PRESETS.forEach(c => {
+    const s = document.createElement('div');
+    s.className = 'color-preset';
+    if (state.bg === c) s.classList.add('selected');
+    s.style.cssText = 'background:' + c + ';' + (c === '#ffffff' ? 'border-color:#ccc;' : '');
+    s.title = c;
+    s.tabIndex = 0;
+    s.addEventListener('click', () => setBg(c));
+    s.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') setBg(c); });
+    presetsEl.appendChild(s);
+  });
+
+  const picker = document.getElementById('bg-picker');
+  picker.value = hexValid(state.bg) ? state.bg : '#f5f0e8';
+  picker.addEventListener('input', () => setBg(picker.value));
+
+  const hexInput = document.getElementById('bg-hex');
+  hexInput.value = state.bg;
+  hexInput.addEventListener('input', () => { if (hexValid(hexInput.value)) setBg(hexInput.value, false); });
+
+  const fontSel = document.getElementById('font-select');
+  FONTS.forEach(([label, val]) => {
+    const opt = document.createElement('option');
+    opt.value = val;
+    opt.textContent = label;
+    if (state.fontFamily === val) opt.selected = true;
+    fontSel.appendChild(opt);
+  });
+  fontSel.addEventListener('change', () => {
+    document.getElementById('font-custom').value = '';
+    state.fontFamily = fontSel.value;
+    applyTheme(); updateFontPreview(); save();
+  });
+
+  const customInput = document.getElementById('font-custom');
+  let customTimer;
+  customInput.addEventListener('input', () => {
+    clearTimeout(customTimer);
+    customTimer = setTimeout(() => {
+      const v = customInput.value.trim();
+      if (v) { state.fontFamily = "'" + v + "', sans-serif"; applyTheme(); updateFontPreview(); save(); }
+    }, 400);
+  });
+
+  const sizeRange = document.getElementById('font-size-range');
+  const sizeVal = document.getElementById('font-size-val');
+  sizeRange.value = state.fontSize;
+  sizeVal.textContent = state.fontSize + 'px';
+  sizeRange.addEventListener('input', () => {
+    state.fontSize = parseInt(sizeRange.value);
+    sizeVal.textContent = state.fontSize + 'px';
+    applyTheme(); updateFontPreview(); save();
+  });
+
+  updateFontPreview();
+}
+
+function setBg(hex, updateInputs) {
+  if (!hexValid(hex)) return;
+  state.bg = hex;
+  applyTheme(); save();
+  if (updateInputs !== false) {
+    document.getElementById('bg-picker').value = hex;
+    document.getElementById('bg-hex').value = hex;
+  }
+  document.querySelectorAll('.color-preset').forEach(el => {
+    el.classList.toggle('selected', el.title === hex);
+  });
+}
+
+function updateFontPreview() {
+  const p = document.getElementById('font-preview');
+  p.style.fontFamily = state.fontFamily;
+  p.style.fontSize = state.fontSize + 'px';
+}
+
+// Format bar
+let activeTaskId = null;
+document.querySelectorAll('.fmt-btn').forEach(btn => {
+  btn.addEventListener('mousedown', e => {
+    e.preventDefault();
+    document.execCommand(btn.dataset.cmd, false, null);
+    const el = document.querySelector('.task-text:focus') ||
+               (activeTaskId ? document.querySelector('.task-text[data-id="' + activeTaskId + '"]') : null);
+    if (el) { el.focus(); setTimeout(() => el.dispatchEvent(new Event('input')), 10); }
+  });
+});
+document.querySelectorAll('.hl-swatch').forEach(sw => {
+  sw.addEventListener('mousedown', e => {
+    e.preventDefault();
+    document.execCommand('hiliteColor', false, sw.dataset.color);
+    const el = document.querySelector('.task-text:focus') ||
+               (activeTaskId ? document.querySelector('.task-text[data-id="' + activeTaskId + '"]') : null);
+    if (el) { el.focus(); setTimeout(() => el.dispatchEvent(new Event('input')), 10); }
+  });
+});
+
+// Tabs
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+    if (tab.dataset.tab !== 'todo') document.getElementById('fmt-bar').classList.remove('visible');
+  });
+});
+
+// Add section
+document.getElementById('add-section-btn').addEventListener('click', () => {
+  state.sections.push({ id: uid(), title: 'New Section', collapsed: false, tasks: [] });
+  renderTodo(); save();
+  const titles = document.querySelectorAll('.section-title');
+  const last = titles[titles.length - 1];
+  if (last) {
+    last.focus();
+    const range = document.createRange();
+    range.selectNodeContents(last);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+  }
+});
+
+// App title
+const appTitleEl = document.getElementById('app-title');
+appTitleEl.addEventListener('blur', () => { state.title = appTitleEl.textContent.trim() || 'My Tasks'; save(); });
+appTitleEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); appTitleEl.blur(); } });
+
+// Init
+load();
+applyTheme();
+appTitleEl.textContent = state.title;
+renderTodo();
+renderDone();
+initSettings();
+</script>
+</body>
+</html>
